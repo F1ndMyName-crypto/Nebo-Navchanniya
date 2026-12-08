@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Небо Уроки</string>
+    <string name="widget_today_label">Уроки на сегодня</string>
+    <string name="widget_today_description">Быстрый просмотр расписания занятий на сегодняшний день</string>
+    <string name="widget_next_label">Следующий урок</string>
+    <string name="widget_next_description">Компактный виджет текущего или ближайшего занятия</string>
+    <string name="notification_channel_name">Напоминания об уроках</string>
+    <string name="notification_channel_desc">Уведомления перед началом каждого запланированного занятия</string>
+</resources>

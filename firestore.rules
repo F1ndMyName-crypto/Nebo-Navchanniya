@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLesson(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 80 &&
+             data.dayOfWeek is int &&
+             data.dayOfWeek >= 1 &&
+             data.dayOfWeek <= 7 &&
+             data.startMinutes is int &&
+             data.startMinutes >= 0 &&
+             data.startMinutes <= 1439 &&
+             data.endMinutes is int &&
+             data.endMinutes >= 1 &&
+             data.endMinutes <= 1440 &&
+             data.endMinutes > data.startMinutes &&
+             (!('room' in data) || (data.room is string && data.room.size() <= 40)) &&
+             (!('teacher' in data) || (data.teacher is string && data.teacher.size() <= 60)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.colorKey in ['SKY', 'OCEAN', 'TEAL', 'INDIGO', 'AMBER', 'CORAL', 'EMERALD', 'VIOLET'] &&
+             data.notifyEnabled is bool &&
+             (!('notifyMinutesBefore' in data) || (data.notifyMinutesBefore is int && data.notifyMinutesBefore >= 0 && data.notifyMinutesBefore <= 120)) &&
+             (!('notifyEndEnabled' in data) || data.notifyEndEnabled is bool) &&
+             (!('notifyMinutesBeforeEnd' in data) || (data.notifyMinutesBeforeEnd is int && data.notifyMinutesBeforeEnd >= 0 && data.notifyMinutesBeforeEnd <= 120));
+    }
+
+    function isValidPreferences(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.notificationsEnabled is bool &&
+             data.defaultMinutesBefore is int &&
+             data.defaultMinutesBefore >= 0 &&
+             data.defaultMinutesBefore <= 120 &&
+             (!('endNotificationsEnabled' in data) || data.endNotificationsEnabled is bool) &&
+             (!('defaultMinutesBeforeEnd' in data) || (data.defaultMinutesBeforeEnd is int && data.defaultMinutesBeforeEnd >= 0 && data.defaultMinutesBeforeEnd <= 120)) &&
+             data.soundEnabled is bool &&
+             data.vibrationEnabled is bool &&
+             data.weekendNotifications is bool &&
+             data.defaultLessonDuration is int &&
+             data.defaultLessonDuration >= 15 &&
+             data.defaultLessonDuration <= 180 &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'];
+    }
+
+    match /users/{userId}/lessons/{lessonId} {
+      allow get: if isOwner(userId) && isValidId(lessonId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(lessonId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'dayOfWeek', 'startMinutes',
+                         'endMinutes', 'colorKey', 'notifyEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'dayOfWeek', 'startMinutes',
+                         'endMinutes', 'room', 'teacher', 'note',
+                         'colorKey', 'notifyEnabled', 'notifyMinutesBefore',
+                         'notifyEndEnabled', 'notifyMinutesBeforeEnd',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidLesson(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(lessonId) &&
+                       isValidLesson(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'dayOfWeek', 'startMinutes', 'endMinutes',
+                         'room', 'teacher', 'note', 'colorKey',
+                         'notifyEnabled', 'notifyMinutesBefore',
+                         'notifyEndEnabled', 'notifyMinutesBeforeEnd',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(lessonId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'preferences';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'notificationsEnabled', 'defaultMinutesBefore',
+                         'soundEnabled', 'vibrationEnabled', 'weekendNotifications',
+                         'defaultLessonDuration', 'themeMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'notificationsEnabled', 'defaultMinutesBefore',
+                         'endNotificationsEnabled', 'defaultMinutesBeforeEnd',
+                         'soundEnabled', 'vibrationEnabled', 'weekendNotifications',
+                         'defaultLessonDuration', 'themeMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidPreferences(incoming());
+
+      allow update: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       isValidPreferences(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'notificationsEnabled', 'defaultMinutesBefore',
+                         'endNotificationsEnabled', 'defaultMinutesBeforeEnd',
+                         'soundEnabled', 'vibrationEnabled', 'weekendNotifications',
+                         'defaultLessonDuration', 'themeMode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && settingId == 'preferences';
+    }
+  }
+}

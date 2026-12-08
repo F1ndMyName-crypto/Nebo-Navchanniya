@@ -1,0 +1,6 @@
+{
+  "name": "Небо Уроки",
+  "description": "Расписание уроков и занятий в небесно-голубом стиле с уведомлениями перед началом каждого урока, поддержкой тёмной темы и виджетами на главный экран.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

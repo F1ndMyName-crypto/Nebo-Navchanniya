@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "Lesson": {
+      "title": "Lesson",
+      "description": "A scheduled lesson or class session in the user's weekly timetable.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Subject or lesson title (1-80 chars)."
+        },
+        "dayOfWeek": {
+          "type": "integer",
+          "description": "ISO day of week (1=Monday .. 7=Sunday)."
+        },
+        "startMinutes": {
+          "type": "integer",
+          "description": "Start time in minutes from midnight (0-1439)."
+        },
+        "endMinutes": {
+          "type": "integer",
+          "description": "End time in minutes from midnight (1-1440)."
+        },
+        "room": {
+          "type": "string",
+          "description": "Optional classroom or online link label (max 40 chars)."
+        },
+        "teacher": {
+          "type": "string",
+          "description": "Optional teacher or lecturer name (max 60 chars)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional homework or preparation note (max 200 chars)."
+        },
+        "colorKey": {
+          "type": "string",
+          "enum": ["SKY", "OCEAN", "TEAL", "INDIGO", "AMBER", "CORAL", "EMERALD", "VIOLET"],
+          "description": "Accent color tag for the lesson card."
+        },
+        "notifyEnabled": {
+          "type": "boolean",
+          "description": "Whether start reminder notifications are enabled for this lesson."
+        },
+        "notifyMinutesBefore": {
+          "type": "integer",
+          "description": "Optional per-lesson start lead time override in minutes (0-120)."
+        },
+        "notifyEndEnabled": {
+          "type": "boolean",
+          "description": "Whether end/finish reminder notifications are enabled for this lesson."
+        },
+        "notifyMinutesBeforeEnd": {
+          "type": "integer",
+          "description": "Optional per-lesson end lead time override in minutes before finish (0-120)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "dayOfWeek",
+        "startMinutes",
+        "endMinutes",
+        "colorKey",
+        "notifyEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User-scoped notification, timetable, and theme preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Global toggle for lesson start reminders."
+        },
+        "defaultMinutesBefore": {
+          "type": "integer",
+          "description": "Default minutes before lesson start to notify (0-120)."
+        },
+        "endNotificationsEnabled": {
+          "type": "boolean",
+          "description": "Global toggle for lesson finish/end reminders."
+        },
+        "defaultMinutesBeforeEnd": {
+          "type": "integer",
+          "description": "Default minutes before lesson finish to notify (0-120)."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether reminder notifications play sound."
+        },
+        "vibrationEnabled": {
+          "type": "boolean",
+          "description": "Whether reminder notifications vibrate."
+        },
+        "weekendNotifications": {
+          "type": "boolean",
+          "description": "Whether weekend (Sat/Sun) reminders are scheduled."
+        },
+        "defaultLessonDuration": {
+          "type": "integer",
+          "description": "Default duration in minutes when adding a new lesson (15-180)."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["SYSTEM", "LIGHT", "DARK"],
+          "description": "Preferred UI theme mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "notificationsEnabled",
+        "defaultMinutesBefore",
+        "soundEnabled",
+        "vibrationEnabled",
+        "weekendNotifications",
+        "defaultLessonDuration",
+        "themeMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "User's personal weekly lessons and start/end notification overrides."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User's notification and theme preferences (document id: preferences)."
+    }
+  }
+}
